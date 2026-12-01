@@ -227,6 +227,11 @@
   .year-head[aria-expanded="true"]{background:var(--signal-tint);}
   .ledger-year.collapsed .ledger-projects{display:none;}
   .sf-hint{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 2px;font-size:13px;}
+  .sf-field{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px 12px;margin:0 0 14px;}
+  .sf-field .edit-row{margin-bottom:0;}
+  .sf-label{font-family:'Pretendard',sans-serif;font-size:16px;font-weight:800;color:var(--ink);margin-bottom:4px;}
+  .sf-guide{font-size:13.5px;line-height:1.6;color:#6b675c;margin-bottom:10px;}
+  .sf-field textarea,.sf-field input[type=text]{font-size:15px;}
   .sf-chip{background:var(--signal-tint);color:var(--signal);border:0;border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer;font-family:'Pretendard',sans-serif;}
   .sf-chip.main{background:var(--signal);color:#fff;font-weight:700;}
   .sf-tip{font-size:13px;color:#6b675c;width:100%;}
@@ -636,86 +641,96 @@ const SELF_MODE_SID = new URLSearchParams(location.search).get('sid');
 const app = document.getElementById('app');
 
   const SF_EX = {
-    program:{
-      title:'예) 우리 동네 날씨 알려주는 웹페이지',
-      desc:'예) 지역을 입력하면 오늘 날씨와 옷차림을 알려주는 웹페이지예요. 누구나 쉽게 쓸 수 있게 만들었어요.',
-      process:'예) 1) 어떤 프로그램을 만들지 정했어요. 2) 필요한 기능을 정리하고 화면을 그렸어요. 3) 코드를 작성하고 오류를 고쳤어요. 4) 친구들에게 써보게 하고 개선했어요.',
-      learnings:'예) 오류가 났을 때 포기하지 않고 원인을 찾는 방법을 배웠어요. 다음에는 기능을 더 추가해 보고 싶어요.',
-      tech:'예) HTML, CSS, JavaScript, 생성형 AI'},
-    presentation:{
-      title:'예) 인공지능이 바꾸는 우리의 미래 발표',
-      desc:'예) 인공지능이 우리 생활을 어떻게 바꾸는지 조사해서 발표한 자료예요.',
-      process:'예) 1) 주제를 정하고 자료를 조사했어요. 2) 핵심 내용을 슬라이드 10장으로 정리했어요. 3) 발표 연습을 하며 내용을 다듬었어요.',
-      learnings:'예) 많은 내용을 짧고 쉽게 전달하는 방법을 배웠어요. 발표할 때 자신감이 생겼어요.',
-      tech:'예) 파워포인트, 캔바, 생성형 AI'},
-    report:{
-      title:'예) 미세먼지와 학교 환경에 대한 탐구 보고서',
-      desc:'예) 우리 학교 주변 미세먼지 데이터를 모아 원인과 해결 방법을 탐구한 보고서예요.',
-      process:'예) 1) 궁금한 점을 질문으로 만들었어요. 2) 자료와 데이터를 모아 분석했어요. 3) 결과를 그래프로 정리하고 결론을 썼어요.',
-      learnings:'예) 근거를 가지고 주장하는 방법을 배웠어요. 데이터를 보는 눈이 생겼어요.',
-      tech:'예) 한글/워드, 엑셀, 파이썬, 생성형 AI'}
-  };
-  const SF_STARTERS = {
-    desc:['이 작품은 ','를 해결하기 위해 만들었어요. ','특히 ','한 점이 특징이에요. '],
-    process:['먼저 ','그다음 ','어려웠던 점은 ','이것을 해결하기 위해 ','마지막으로 '],
-    learnings:['새롭게 알게 된 점은 ','가장 어려웠던 점은 ','다음에는 ','더 해보고 싶은 것은 ']
-  };
-  const SF_MIN = {desc:40, process:80, learnings:40};
-function setupWriteHelpers(pf){
-    const type = document.getElementById(pf+'_type').value;
-    const ex = SF_EX[type];
-    document.getElementById(pf+'_title').placeholder = ex.title;
-    document.getElementById(pf+'_desc').placeholder = ex.desc;
-    document.getElementById(pf+'_process').placeholder = ex.process;
-    document.getElementById(pf+'_learnings').placeholder = ex.learnings;
-    document.getElementById(pf+'_tech').placeholder = ex.tech;
-    document.querySelectorAll('.sf-hint[data-pf="'+pf+'"]').forEach(h => {
-      const id = h.dataset.for; const ta = document.getElementById(pf+'_'+id);
-      let lastMsg = '';
-      function refresh(){
-        const v = ta.value.trim();
-        const chips = (SF_STARTERS[id]||[]).map(t => `<button type="button" class="sf-chip" data-ins="${esc(t)}">+ ${esc(t.trim())}</button>`).join('');
-        let tip;
-        if(lastMsg){ tip = lastMsg; lastMsg = ''; }
-        else if(!v) tip = '💡 뭘 쓸지 모르겠다면 아래 문장으로 시작해 보세요. 연한 글씨는 예시예요.';
-        else if(v.length < SF_MIN[id]) tip = `✏ 조금만 더 자세히 써볼까요? (지금 ${v.length}자 · ${SF_MIN[id]}자 이상 추천)`;
-        else tip = '👍 잘 썼어요! 맞춤법·띄어쓰기만 한 번 더 확인해 보세요.';
-        h.innerHTML = `<span class="sf-tip">${tip}</span>
-          <button type="button" class="sf-chip main" data-act="ex" title="연한 글씨로 보이는 예시 문장을 칸에 그대로 넣어줍니다. 넣은 뒤 내 이야기로 고쳐 쓰세요.">💡 예시 문장 넣기</button>${chips}
-          <button type="button" class="sf-chip main" data-act="fix">✨ 문장 다듬기</button>`;
-      }
-      h.onclick = e => {
-        const b = e.target.closest('button'); if(!b) return;
-        if(b.dataset.ins !== undefined){ ta.value += (ta.value && !/\s$/.test(ta.value) ? ' ' : '') + b.dataset.ins; ta.focus(); }
-        else if(b.dataset.act === 'ex'){
-          if(ta.value.trim() && !confirm('쓰던 내용 뒤에 예시를 붙일까요?')) return;
-          const t = SF_EX[document.getElementById(pf+'_type').value][id];
-          ta.value = (ta.value.trim() ? ta.value.trim() + '\n' : '') + t.replace(/^예\)\s*/, '');
-        }
-        else if(b.dataset.act === 'fix'){
-          const before = ta.value;
-          const ch = [];
-          let v = before.replace(/[ \t]+/g,' ');
-          if(v !== before) ch.push('띄어쓰기 정리');
-          let v2 = v.replace(/ +([.,!?])/g,'$1').replace(/([.,!?])(?=[가-힣A-Za-z])/g,'$1 ');
-          if(v2 !== v) ch.push('쉼표·마침표 위치 정리');
-          v = v2;
-          v2 = v.replace(/\n{3,}/g,'\n\n').trim();
-          if(v2 !== v) ch.push('빈 줄 정리');
-          v = v2;
-          if(v && !/[.!?…]$/.test(v) && !/\d\)?$/.test(v)){ v += '.'; ch.push('끝에 마침표 추가'); }
-          if(v && v.length < SF_MIN[id]) ch.push('내용이 짧아요 — 연결 문장 버튼으로 더 써보세요');
-          ta.value = v;
-          lastMsg = !before.trim() ? '먼저 내용을 조금 써주세요.' : (ch.length ? '✨ 다듬었어요: ' + ch.join(', ') : '✨ 고칠 부분이 없어요. 잘 썼어요!');
-          ta.style.transition='background .3s'; ta.style.background='#EEF5EF'; setTimeout(()=>{ta.style.background='';},700);
-        }
-        refresh();
-      };
-      ta.oninput = refresh;
-      refresh();
-    });
+  program:{
+    title:'예) 우리 동네 날씨 알려주는 웹페이지',
+    desc:'예) 지역 이름을 입력하면 오늘의 날씨와 알맞은 옷차림을 알려주는 웹페이지예요. 매일 아침 무엇을 입고 학교에 갈지 고민하는 친구들을 돕고 싶어서 만들었어요. 누구나 쉽게 쓸 수 있도록 버튼을 크게 만든 것이 특징이에요.',
+    process:'예) 1) 먼저 어떤 문제를 해결할지 정하고, 꼭 필요한 기능 3가지를 정리했어요. 2) 화면을 종이에 그려 본 뒤 생성형 AI의 도움을 받아 코드를 만들었어요. 3) 실행해 보니 날씨가 나오지 않는 오류가 있어서, 오류 메시지를 읽고 원인을 찾아 고쳤어요. 4) 친구들에게 직접 써보게 하고, 글씨가 작다는 의견을 받아 화면을 개선했어요.',
+    learnings:'예) 오류가 났을 때 포기하지 않고 원인을 하나씩 찾아가는 방법을 배웠어요. 생성형 AI에게 질문을 구체적으로 할수록 더 좋은 결과가 나온다는 것도 알게 되었어요. 다음에는 지난주 날씨까지 보여주는 기능을 추가해 보고 싶어요.',
+    tech:'예) HTML, CSS, JavaScript, 생성형 AI'},
+  presentation:{
+    title:'예) 인공지능이 바꾸는 우리의 미래 발표',
+    desc:'예) 인공지능이 우리 생활과 직업을 어떻게 바꾸고 있는지 조사해서 발표한 자료예요. 친구들과 선생님이 쉽게 이해할 수 있도록 실제 사례와 그림을 많이 넣었어요. 발표 시간은 5분이었고, 마지막에 퀴즈로 마무리했어요.',
+    process:'예) 1) 주제를 정하고 책과 인터넷에서 자료를 모았어요. 2) 가장 중요한 내용 5가지를 골라 슬라이드 10장으로 정리했어요. 3) 글을 줄이고 그림과 그래프를 넣어 한눈에 보이게 다듬었어요. 4) 친구들 앞에서 두 번 연습하며 말하는 속도와 순서를 고쳤어요.',
+    learnings:'예) 많은 내용을 짧고 쉽게 전달하는 방법을 배웠어요. 처음에는 떨렸지만 연습할수록 자신감이 생겼어요. 다음에는 청중에게 질문을 던지며 함께 참여하는 발표를 해보고 싶어요.',
+    tech:'예) 파워포인트, 캔바, 생성형 AI'},
+  report:{
+    title:'예) 미세먼지와 학교 환경에 대한 탐구 보고서',
+    desc:'예) 우리 학교 주변의 미세먼지 데이터를 모아 어느 시간에 가장 나쁜지 알아보고, 학생들이 할 수 있는 해결 방법을 제안한 탐구 보고서예요. 직접 측정한 자료와 공공데이터를 함께 사용한 것이 특징이에요.',
+    process:'예) 1) 궁금한 점을 "등교 시간에 미세먼지가 더 심할까?"라는 질문으로 만들었어요. 2) 공공데이터와 직접 측정한 값을 모아 엑셀로 정리했어요. 3) 그래프로 나타내어 시간대별 차이를 비교하고 원인을 생각해 보았어요. 4) 분석 결과를 바탕으로 결론과 실천 방법을 정리했어요.',
+    learnings:'예) 근거가 되는 데이터를 가지고 주장해야 설득력이 있다는 것을 배웠어요. 그래프로 보니 숫자만 볼 때보다 차이가 훨씬 잘 보였어요. 다음에는 계절별 변화도 조사해 보고 싶어요.',
+    tech:'예) 한글/워드, 엑셀, 파이썬, 생성형 AI'}
+};
+const SF_TYPOS = [['됬','됐'],['되요','돼요'],['몇일','며칠'],['어떻해','어떡해'],['할께','할게'],['갈께','갈게'],['했엇','했었'],['않되','안 되'],['안됀','안 된'],['같애','같아'],['금새','금세'],['오랫만','오랜만'],['왠만','웬만'],['구지','굳이'],['설레임','설렘'],['웬지','왠지'],['이쁘','예쁘'],['희안','희한']];
+function polishText(text, field){
+  const ch = []; let v = text;
+  const apply = (re, to, label) => { const n = v.replace(re, to); if(n !== v){ ch.push(label); v = n; } };
+  apply(/[ \t]+/g, ' ', '띄어쓰기 정리');
+  apply(/[ㅋㅎㅠㅜ]+/g, '', '"ㅋㅋ·ㅠㅠ" 같은 표현 삭제');
+  v = v.replace(/ {2,}/g, ' ').replace(/ +\n/g, '\n');
+  SF_TYPOS.forEach(([x,y]) => { if(v.includes(x)){ v = v.split(x).join(y); ch.push(`맞춤법 '${x}'→'${y}'`); } });
+  apply(/ +([.,!?])/g, '$1', '문장부호 앞 공백 정리');
+  apply(/([.,!?])(?=[가-힣A-Za-z])/g, '$1 ', '문장부호 뒤 띄어쓰기');
+  apply(/(^|\s)([가-힣]{2,6}) \2(?=\s|[.,!?]|$)/g, '$1$2', '같은 말 반복 삭제');
+  const hasSS = c => { const k = c.charCodeAt(0) - 0xAC00; return k >= 0 && k < 11172 && k % 28 === 20; };
+  // 문장 사이 연결어 앞에서 문장 나누기: "정했어 그리고" → "정했어. 그리고"
+  apply(/([가-힣])(어|다)(요?)\s+(?=그리고|그래서|그런데|근데|하지만|그러나|또한|그다음|마지막으로|먼저)/g, (m, c, e, y) => (hasSS(c) || c === '없') ? c + e + y + '. ' : m, '문장 나누기');
+  const END = '(?=[.!?]|\\s*\\n|\\s*$)';
+  apply(new RegExp('([가-힣])(어)' + END, 'g'), (m, c, e) => (hasSS(c) || c === '없') ? c + e + '요' : m, '말투를 ~요체로 통일');
+  apply(new RegExp('([가-힣])(다)' + END, 'g'), (m, c) => hasSS(c) ? c + '어요' : m, '말투를 ~요체로 통일');
+  apply(new RegExp('(^|\\s)(해|돼|좋아|많아|같아)' + END, 'g'), '$1$2요', '말투를 ~요체로 통일');
+  apply(/\n{3,}/g, '\n\n', '빈 줄 정리');
+  v = v.trim();
+  // 줄마다 마침표
+  const fixed = v.split('\n').map(line => {
+    const t = line.trim();
+    return (t && !/[.!?…)]$/.test(t) && !/\d$/.test(t)) ? t + '.' : line;
+  }).join('\n');
+  if(fixed !== v){ ch.push('문장 끝 마침표 추가'); v = fixed; }
+  // 과정: 순서 번호
+  if(field === 'process' && !/(^|\n)\s*\d+[.)]/.test(v)){
+    const sents = v.replace(/\n+/g,' ').match(/[^.!?]+[.!?]+/g);
+    if(sents && sents.length >= 2){ v = sents.map((t,i) => (i+1) + ') ' + t.trim()).join('\n'); ch.push('순서 번호(1) 2) 3)) 매기기'); }
   }
-
+  return {text: v, changes: Array.from(new Set(ch))};
+}
+function setupWriteHelpers(pf){
+  const type = document.getElementById(pf+'_type').value;
+  const ex = SF_EX[type];
+  document.getElementById(pf+'_title').placeholder = ex.title;
+  document.getElementById(pf+'_desc').placeholder = ex.desc;
+  document.getElementById(pf+'_process').placeholder = ex.process;
+  document.getElementById(pf+'_learnings').placeholder = ex.learnings;
+  document.getElementById(pf+'_tech').placeholder = ex.tech;
+  document.querySelectorAll('.sf-hint[data-pf="'+pf+'"]').forEach(h => {
+    const id = h.dataset.for; const ta = document.getElementById(pf+'_'+id);
+    let msg = '';
+    function draw(){
+      h.innerHTML = `<button type="button" class="sf-chip main" data-act="ex">💡 예시 문장 넣기</button>
+        <button type="button" class="sf-chip main" data-act="fix">✨ 문장 다듬기</button>
+        ${msg ? `<span class="sf-tip" style="width:100%;margin-top:4px;">${msg}</span>` : ''}`;
+    }
+    h.onclick = e => {
+      const b = e.target.closest('button'); if(!b) return;
+      if(b.dataset.act === 'ex'){
+        if(ta.value.trim() && !confirm('쓰던 내용 뒤에 예시를 붙일까요?')) return;
+        const t = SF_EX[document.getElementById(pf+'_type').value][id].replace(/^예\)\s*/, '');
+        ta.value = (ta.value.trim() ? ta.value.trim() + '\n' : '') + t;
+        msg = '예시 문장을 넣었어요. 내 이야기로 고쳐 써보세요.';
+      } else if(b.dataset.act === 'fix'){
+        if(!ta.value.trim()){ msg = '먼저 내용을 조금 써주세요.'; }
+        else {
+          const r = polishText(ta.value, id);
+          ta.value = r.text;
+          msg = r.changes.length ? '✨ 다듬었어요 → ' + r.changes.join(' · ') : '✨ 고칠 부분이 없어요. 잘 썼어요!';
+          ta.style.transition = 'background .3s'; ta.style.background = '#EEF5EF'; setTimeout(() => { ta.style.background = ''; }, 700);
+        }
+      }
+      draw();
+    };
+    ta.oninput = () => { if(msg){ msg = ''; draw(); } };
+    draw();
+  });
+}
 
 function legacyFiles(p){
   const out = [];
@@ -1123,20 +1138,18 @@ function renderPhotoPicker(container, student){
 function renderSelfProjectForm(container, student, editing){
   container.innerHTML = `
     <div class="admin-form" style="margin-top:14px;">
-      <div class="edit-row">
-        <select id="sf_type">
+      <div class="sf-field"><div class="sf-label">① 작품 종류</div><div class="edit-row"><select id="sf_type">
           <option value="program">프로젝트</option>
           <option value="presentation">발표자료</option>
           <option value="report">보고서</option>
-        </select>
-      </div>
-      <div class="edit-row"><input type="text" id="sf_title" placeholder="" value="${esc(editing?.title||'')}"></div>
-      <div class="edit-row"><input type="date" id="sf_date" value="${esc(editing?.date||'')}"></div>
-      <div class="edit-row"><textarea id="sf_desc" rows="2" placeholder="" style="width:100%;font-family:inherit;padding:10px;border:1px solid var(--line);border-radius:14px;font-size:15px;">${esc(editing?.description||'')}</textarea><div class="sf-hint" data-pf="sf" data-for="desc"></div></div>
-      <div class="edit-row"><textarea id="sf_process" rows="4" placeholder="" style="width:100%;font-family:inherit;padding:10px;border:1px solid var(--line);border-radius:14px;font-size:15px;">${esc(editing?.process||'')}</textarea><div class="sf-hint" data-pf="sf" data-for="process"></div></div>
-      <div class="edit-row"><textarea id="sf_learnings" rows="2" placeholder="" style="width:100%;font-family:inherit;padding:10px;border:1px solid var(--line);border-radius:14px;font-size:15px;">${esc(editing?.learnings||'')}</textarea><div class="sf-hint" data-pf="sf" data-for="learnings"></div></div>
-      <div class="edit-row"><input type="text" id="sf_tech" placeholder="" value="${esc((editing?.techStack||[]).join(', '))}"></div>
-      <div id="sf_typeFields"></div>
+        </select></div></div>
+      <div class="sf-field"><div class="sf-label">② 작품 제목</div><div class="edit-row"><input type="text" id="sf_title" placeholder="" value="${esc(editing?.title||'')}"></div></div>
+      <div class="sf-field"><div class="sf-label">③ 날짜</div><div class="edit-row"><input type="date" id="sf_date" value="${esc(editing?.date||'')}"></div></div>
+      <div class="sf-field"><div class="sf-label">④ 작품 설명</div><div class="sf-guide">이 작품이 무엇인지 소개해요. 무엇을 만들었는지 · 누가 쓰는지 · 특별한 점을 적어 보세요.</div><textarea id="sf_desc" rows="4" placeholder="" style="width:100%;font-family:inherit;padding:10px;border:1px solid var(--line);border-radius:14px;font-size:15px;">${esc(editing?.description||'')}</textarea><div class="sf-hint" data-pf="sf" data-for="desc"></div></div>
+      <div class="sf-field"><div class="sf-label">⑤ 탐구 · 제작 과정</div><div class="sf-guide">어떻게 만들었는지 순서대로 적어요. 주제를 정한 방법 · 만든 과정 · 어려웠던 점과 해결 방법을 써보세요.</div><textarea id="sf_process" rows="5" placeholder="" style="width:100%;font-family:inherit;padding:10px;border:1px solid var(--line);border-radius:14px;font-size:15px;">${esc(editing?.process||'')}</textarea><div class="sf-hint" data-pf="sf" data-for="process"></div></div>
+      <div class="sf-field"><div class="sf-label">⑥ 배운 점</div><div class="sf-guide">이 작품을 하며 배운 점과 느낀 점을 적어요. 새로 알게 된 것 · 어려웠던 점 · 다음에 해보고 싶은 것.</div><textarea id="sf_learnings" rows="4" placeholder="" style="width:100%;font-family:inherit;padding:10px;border:1px solid var(--line);border-radius:14px;font-size:15px;">${esc(editing?.learnings||'')}</textarea><div class="sf-hint" data-pf="sf" data-for="learnings"></div></div>
+      <div class="sf-field"><div class="sf-label">⑦ 사용 기술 (쉼표로 구분)</div><div class="edit-row"><input type="text" id="sf_tech" placeholder="" value="${esc((editing?.techStack||[]).join(', '))}"></div></div>
+      <div class="sf-field"><div class="sf-label">⑧ 웹페이지 주소 · 파일 · 대표 이미지</div><div id="sf_typeFields"></div></div>
       <div style="display:flex;gap:8px;">
         <button class="action-btn" id="sf_saveBtn" style="width:auto;padding:11px 20px;">${editing ? '수정 저장' : '작품 저장'}</button>
         <button class="action-btn outline" id="sf_cancelBtn" style="width:auto;padding:11px 20px;">취소</button>
@@ -1440,20 +1453,18 @@ function renderProjectForm(body){
       </div>
       <div class="mono" id="f_selectedCount" style="font-size:11.5px;color:#8a8578;margin:6px 0 16px;">선택됨 0명</div>
 
-      <div class="edit-row">
-        <select id="f_type">
+      <div class="sf-field"><div class="sf-label">① 작품 종류</div><div class="edit-row"><select id="f_type">
           <option value="program">프로젝트</option>
           <option value="presentation">발표자료</option>
           <option value="report">보고서</option>
-        </select>
-      </div>
-      <div class="edit-row"><input type="text" id="f_title" placeholder=""></div>
-      <div class="edit-row"><input type="date" id="f_date"></div>
-      <div class="edit-row"><textarea id="f_desc" rows="2" placeholder="" style="width:100%;font-family:inherit;padding:10px;border:1px solid var(--line);border-radius:14px;font-size:15px;"></textarea><div class="sf-hint" data-pf="f" data-for="desc"></div></div>
-      <div class="edit-row"><textarea id="f_process" rows="3" placeholder="" style="width:100%;font-family:inherit;padding:10px;border:1px solid var(--line);border-radius:14px;font-size:15px;"></textarea><div class="sf-hint" data-pf="f" data-for="process"></div></div>
-      <div class="edit-row"><textarea id="f_learnings" rows="2" placeholder="" style="width:100%;font-family:inherit;padding:10px;border:1px solid var(--line);border-radius:14px;font-size:15px;"></textarea><div class="sf-hint" data-pf="f" data-for="learnings"></div></div>
-      <div class="edit-row"><input type="text" id="f_tech" placeholder=""></div>
-      <div id="typeFields"></div>
+        </select></div></div>
+      <div class="sf-field"><div class="sf-label">② 작품 제목</div><div class="edit-row"><input type="text" id="f_title" placeholder=""></div></div>
+      <div class="sf-field"><div class="sf-label">③ 날짜</div><div class="edit-row"><input type="date" id="f_date"></div></div>
+      <div class="sf-field"><div class="sf-label">④ 작품 설명</div><div class="sf-guide">이 작품이 무엇인지 소개해요. 무엇을 만들었는지 · 누가 쓰는지 · 특별한 점을 적어 보세요.</div><textarea id="f_desc" rows="4" placeholder="" style="width:100%;font-family:inherit;padding:10px;border:1px solid var(--line);border-radius:14px;font-size:15px;"></textarea><div class="sf-hint" data-pf="f" data-for="desc"></div></div>
+      <div class="sf-field"><div class="sf-label">⑤ 탐구 · 제작 과정</div><div class="sf-guide">어떻게 만들었는지 순서대로 적어요. 주제를 정한 방법 · 만든 과정 · 어려웠던 점과 해결 방법을 써보세요.</div><textarea id="f_process" rows="5" placeholder="" style="width:100%;font-family:inherit;padding:10px;border:1px solid var(--line);border-radius:14px;font-size:15px;"></textarea><div class="sf-hint" data-pf="f" data-for="process"></div></div>
+      <div class="sf-field"><div class="sf-label">⑥ 배운 점</div><div class="sf-guide">이 작품을 하며 배운 점과 느낀 점을 적어요. 새로 알게 된 것 · 어려웠던 점 · 다음에 해보고 싶은 것.</div><textarea id="f_learnings" rows="4" placeholder="" style="width:100%;font-family:inherit;padding:10px;border:1px solid var(--line);border-radius:14px;font-size:15px;"></textarea><div class="sf-hint" data-pf="f" data-for="learnings"></div></div>
+      <div class="sf-field"><div class="sf-label">⑦ 사용 기술 (쉼표로 구분)</div><div class="edit-row"><input type="text" id="f_tech" placeholder=""></div></div>
+      <div class="sf-field"><div class="sf-label">⑧ 웹페이지 주소 · 파일 · 대표 이미지</div><div id="typeFields"></div></div>
 
       <button class="action-btn" id="saveProjectBtn" style="width:auto;padding:12px 22px;">작품 저장</button>
       <div class="admin-msg mono" id="projectMsg"></div>
