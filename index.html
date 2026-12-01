@@ -214,9 +214,16 @@
     background:var(--signal-tint);padding:6px 12px;border-radius:20px;margin:10px 0 16px;
   }
   .self-edit-link{
-    background:none;border:0;font-size:10px;color:var(--signal);cursor:pointer;padding:0;margin-left:4px;
-    text-decoration:underline;
+    background:#fff;border:1px solid currentColor;border-radius:999px;font-size:14px;font-weight:700;color:var(--signal);cursor:pointer;padding:5px 14px;margin-left:6px;
+    text-decoration:none;font-family:'Pretendard',sans-serif;
   }
+  .self-edit-link:hover{background:var(--signal-tint);}
+  .proj-meta .self-edit-link{margin-top:6px;}
+  .sf-hint{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 2px;font-size:13px;}
+  .sf-chip{background:var(--signal-tint);color:var(--signal);border:0;border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer;font-family:'Pretendard',sans-serif;}
+  .sf-chip.main{background:var(--signal);color:#fff;font-weight:700;}
+  .sf-tip{font-size:13px;color:#6b675c;width:100%;}
+  .admin-form ::placeholder{color:#b9b5a8;opacity:1;}
   .profile-counts{display:flex;gap:26px;flex-wrap:wrap;}
   .profile-counts div{font-family:'Pretendard', sans-serif;font-size:12px;color:#8a8578;}
   .profile-counts b{display:block;font-family:'Pretendard', sans-serif;font-size:22px;color:var(--ink);font-weight:800;}
@@ -376,7 +383,7 @@
     display:flex;justify-content:space-between;align-items:center;padding:10px 0;
     border-bottom:1px solid var(--line);font-size:13.5px;
   }
-  .del-btn{background:none;border:1px solid var(--line);border-radius:14px;padding:5px 10px;cursor:pointer;color:#B5391F;font-size:11px;}
+  .del-btn{background:none;border:1px solid var(--line);border-radius:14px;padding:6px 12px;cursor:pointer;color:#B5391F;font-size:13px;}
 </style>
 </head>
 <body>
@@ -621,6 +628,14 @@ const SELF_MODE_SID = new URLSearchParams(location.search).get('sid');
    ================================================================ */
 const app = document.getElementById('app');
 
+function legacyFiles(p){
+  const out = [];
+  if(p.fileUrl) out.push({url:p.fileUrl, name:p.fileName || '첨부파일'});
+  if(p.pdfUrl && p.pdfUrl !== p.fileUrl) out.push({url:p.pdfUrl, name:'PDF 파일'});
+  if(p.docxUrl && p.docxUrl !== p.fileUrl) out.push({url:p.docxUrl, name:'DOCX 파일'});
+  if(p.pptxUrl && p.pptxUrl !== p.fileUrl) out.push({url:p.pptxUrl, name:'PPTX 파일'});
+  return out;
+}
 async function uploadFileFromInput(inputEl, folder){
   if(!inputEl || !inputEl.files[0]) return '';
   const file = inputEl.files[0];
@@ -827,6 +842,7 @@ function renderStudent(id){
 
   const isSelf = SELF_MODE_SID && s.id === SELF_MODE_SID;
   const canEditPhoto = isSelf || !!currentUser;
+  const canManage = isSelf || !!currentUser;
 
   app.innerHTML = `
     ${isSelf ? '' : `<button class="back-btn" onclick="location.hash='#/'">← 학생 목록으로</button>`}
@@ -835,7 +851,7 @@ function renderStudent(id){
       <div class="profile-avatar-col">
         <span class="dream-oval-lg">${esc(s.dream || '꿈을 입력해주세요')}</span>
         <img class="profile-photo" id="profilePhotoImg" src="${esc(s.profileImageUrl || defaultAvatarUrl(s.level))}" alt="${esc(s.name)}">
-        ${canEditPhoto ? `<button class="mono self-edit-link" id="photoEditBtn" style="font-size:11.5px;">✏ 사진 변경</button>` : ''}
+        ${canEditPhoto ? `<button class="mono self-edit-link" id="photoEditBtn" style="font-size:13px;">✏ 사진 변경</button>` : ''}
         <div id="photoPicker"></div>
       </div>
       <div class="profile-info">
@@ -854,8 +870,9 @@ function renderStudent(id){
       </div>
     </div>
 
-    ${isSelf ? `
-    <button class="action-btn" id="selfAddBtn" style="width:auto;padding:11px 20px;margin-top:20px;">+ 내 작품 추가</button>
+    ${canManage ? `
+    ${!isSelf ? `<div class="self-badge mono">🔑 관리자 모드 — 이 학생의 작품을 대신 추가·수정·삭제할 수 있어요</div>` : ''}
+    <button class="action-btn" id="selfAddBtn" style="width:auto;padding:11px 20px;margin-top:20px;">${isSelf ? '+ 내 작품 추가' : '+ 작품 추가 (관리자)'}</button>
     <div id="selfProjectForm"></div>
     ` : ''}
 
@@ -869,13 +886,13 @@ function renderStudent(id){
     });
   }
 
-  if(isSelf){
+  if(canManage){
     document.getElementById('selfAddBtn').addEventListener('click', () => {
       renderSelfProjectForm(document.getElementById('selfProjectForm'), s, null);
     });
   }
 
-  renderLedger(s, byYear, years, isSelf);
+  renderLedger(s, byYear, years, canManage);
 }
 
 function renderLedger(s, byYear, years, isSelf){
@@ -1016,12 +1033,12 @@ function renderSelfProjectForm(container, student, editing){
           <option value="report">보고서</option>
         </select>
       </div>
-      <div class="edit-row"><input type="text" id="sf_title" placeholder="작품 제목" value="${esc(editing?.title||'')}"></div>
+      <div class="edit-row"><input type="text" id="sf_title" placeholder="" value="${esc(editing?.title||'')}"></div>
       <div class="edit-row"><input type="date" id="sf_date" value="${esc(editing?.date||'')}"></div>
-      <div class="edit-row"><textarea id="sf_desc" rows="2" placeholder="작품 설명" style="width:100%;font-family:inherit;padding:10px;border:1px solid var(--line);border-radius:14px;">${esc(editing?.description||'')}</textarea></div>
-      <div class="edit-row"><textarea id="sf_process" rows="3" placeholder="탐구/제작 과정" style="width:100%;font-family:inherit;padding:10px;border:1px solid var(--line);border-radius:14px;">${esc(editing?.process||'')}</textarea></div>
-      <div class="edit-row"><textarea id="sf_learnings" rows="2" placeholder="배운 점" style="width:100%;font-family:inherit;padding:10px;border:1px solid var(--line);border-radius:14px;">${esc(editing?.learnings||'')}</textarea></div>
-      <div class="edit-row"><input type="text" id="sf_tech" placeholder="사용 기술 (쉼표 구분)" value="${esc((editing?.techStack||[]).join(', '))}"></div>
+      <div class="edit-row"><textarea id="sf_desc" rows="2" placeholder="" style="width:100%;font-family:inherit;padding:10px;border:1px solid var(--line);border-radius:14px;font-size:15px;">${esc(editing?.description||'')}</textarea><div class="sf-hint" data-for="sf_desc"></div></div>
+      <div class="edit-row"><textarea id="sf_process" rows="4" placeholder="" style="width:100%;font-family:inherit;padding:10px;border:1px solid var(--line);border-radius:14px;font-size:15px;">${esc(editing?.process||'')}</textarea><div class="sf-hint" data-for="sf_process"></div></div>
+      <div class="edit-row"><textarea id="sf_learnings" rows="2" placeholder="" style="width:100%;font-family:inherit;padding:10px;border:1px solid var(--line);border-radius:14px;font-size:15px;">${esc(editing?.learnings||'')}</textarea><div class="sf-hint" data-for="sf_learnings"></div></div>
+      <div class="edit-row"><input type="text" id="sf_tech" placeholder="" value="${esc((editing?.techStack||[]).join(', '))}"></div>
       <div id="sf_typeFields"></div>
       <div style="display:flex;gap:8px;">
         <button class="action-btn" id="sf_saveBtn" style="width:auto;padding:11px 20px;">${editing ? '수정 저장' : '작품 저장'}</button>
@@ -1032,20 +1049,88 @@ function renderSelfProjectForm(container, student, editing){
 
   document.getElementById('sf_type').value = editing?.type || 'program';
 
+  const SF_EX = {
+    program:{
+      title:'예) 우리 동네 날씨 알려주는 웹페이지',
+      desc:'예) 지역을 입력하면 오늘 날씨와 옷차림을 알려주는 웹페이지예요. 누구나 쉽게 쓸 수 있게 만들었어요.',
+      process:'예) 1) 어떤 프로그램을 만들지 정했어요. 2) 필요한 기능을 정리하고 화면을 그렸어요. 3) 코드를 작성하고 오류를 고쳤어요. 4) 친구들에게 써보게 하고 개선했어요.',
+      learnings:'예) 오류가 났을 때 포기하지 않고 원인을 찾는 방법을 배웠어요. 다음에는 기능을 더 추가해 보고 싶어요.',
+      tech:'예) HTML, CSS, JavaScript, 생성형 AI'},
+    presentation:{
+      title:'예) 인공지능이 바꾸는 우리의 미래 발표',
+      desc:'예) 인공지능이 우리 생활을 어떻게 바꾸는지 조사해서 발표한 자료예요.',
+      process:'예) 1) 주제를 정하고 자료를 조사했어요. 2) 핵심 내용을 슬라이드 10장으로 정리했어요. 3) 발표 연습을 하며 내용을 다듬었어요.',
+      learnings:'예) 많은 내용을 짧고 쉽게 전달하는 방법을 배웠어요. 발표할 때 자신감이 생겼어요.',
+      tech:'예) 파워포인트, 캔바, 생성형 AI'},
+    report:{
+      title:'예) 미세먼지와 학교 환경에 대한 탐구 보고서',
+      desc:'예) 우리 학교 주변 미세먼지 데이터를 모아 원인과 해결 방법을 탐구한 보고서예요.',
+      process:'예) 1) 궁금한 점을 질문으로 만들었어요. 2) 자료와 데이터를 모아 분석했어요. 3) 결과를 그래프로 정리하고 결론을 썼어요.',
+      learnings:'예) 근거를 가지고 주장하는 방법을 배웠어요. 데이터를 보는 눈이 생겼어요.',
+      tech:'예) 한글/워드, 엑셀, 파이썬, 생성형 AI'}
+  };
+  const SF_STARTERS = {
+    sf_desc:['이 작품은 ','를 해결하기 위해 만들었어요. ','특히 ','한 점이 특징이에요. '],
+    sf_process:['먼저 ','그다음 ','어려웠던 점은 ','이것을 해결하기 위해 ','마지막으로 '],
+    sf_learnings:['새롭게 알게 된 점은 ','가장 어려웠던 점은 ','다음에는 ','더 해보고 싶은 것은 ']
+  };
+  const SF_MIN = {sf_desc:40, sf_process:80, sf_learnings:40};
+  function setupHelpers(){
+    const type = document.getElementById('sf_type').value;
+    const ex = SF_EX[type];
+    document.getElementById('sf_title').placeholder = ex.title;
+    document.getElementById('sf_desc').placeholder = ex.desc;
+    document.getElementById('sf_process').placeholder = ex.process;
+    document.getElementById('sf_learnings').placeholder = ex.learnings;
+    document.getElementById('sf_tech').placeholder = ex.tech;
+    document.querySelectorAll('.sf-hint').forEach(h => {
+      const id = h.dataset.for; const ta = document.getElementById(id);
+      function refresh(){
+        const v = ta.value.trim();
+        const chips = (SF_STARTERS[id]||[]).map(t => `<button type="button" class="sf-chip" data-ins="${esc(t)}">+ ${esc(t.trim())}</button>`).join('');
+        let tip;
+        if(!v) tip = '💡 뭘 쓸지 모르겠다면 아래 문장으로 시작해 보세요. 연한 글씨는 예시예요.';
+        else if(v.length < SF_MIN[id]) tip = `✏ 조금만 더 자세히 써볼까요? (지금 ${v.length}자 · ${SF_MIN[id]}자 이상 추천)`;
+        else tip = '👍 잘 썼어요! 맞춤법·띄어쓰기만 한 번 더 확인해 보세요.';
+        h.innerHTML = `<span class="sf-tip">${tip}</span>
+          <button type="button" class="sf-chip main" data-act="ex">💡 예시 넣기</button>${chips}
+          <button type="button" class="sf-chip main" data-act="fix">✨ 문장 다듬기</button>`;
+      }
+      h.onclick = e => {
+        const b = e.target.closest('button'); if(!b) return;
+        if(b.dataset.ins !== undefined){ ta.value += (ta.value && !/\s$/.test(ta.value) ? ' ' : '') + b.dataset.ins; ta.focus(); }
+        else if(b.dataset.act === 'ex'){
+          if(ta.value.trim() && !confirm('쓰던 내용 뒤에 예시를 붙일까요?')) return;
+          const t = SF_EX[document.getElementById('sf_type').value][id.replace('sf_','')];
+          ta.value = (ta.value.trim() ? ta.value.trim() + '\n' : '') + t.replace(/^예\)\s*/, '');
+        }
+        else if(b.dataset.act === 'fix'){
+          let v = ta.value.replace(/[ \t]+/g,' ').replace(/ +([.,!?])/g,'$1').replace(/\n{3,}/g,'\n\n').trim();
+          if(v && !/[.!?…]$/.test(v) && !/\d\)?$/.test(v)) v += '.';
+          ta.value = v;
+        }
+        refresh();
+      };
+      ta.oninput = refresh;
+      refresh();
+    });
+  }
+
   function renderTypeFields(){
     const type = document.getElementById('sf_type').value;
     const box = document.getElementById('sf_typeFields');
+    const cur = editing && editing.type === type ? editing : null;
+    const curFiles = cur ? legacyFiles(cur) : [];
+    const curHtml = curFiles.length ? `<div class="demo-note" style="margin:4px 0 6px;font-size:13px;">현재 첨부: ${curFiles.map(f=>esc(f.name)).join(', ')} (새 파일을 고르면 바뀌어요. 안 고르면 그대로 유지돼요)</div>` : '';
+    const fileRow = `<div class="edit-row" style="flex-direction:column;align-items:flex-start;">${curHtml}<label class="mono" style="font-size:14px;">📎 파일 첨부 (DOCX · PDF · PPTX · HWP 등) <input type="file" id="sf_file" accept=".docx,.doc,.pdf,.pptx,.ppt,.hwp,.hwpx,.xlsx,.zip"></label></div>`;
     if(type === 'program'){
       box.innerHTML = `
-        <div class="edit-row"><input type="text" id="sf_play" placeholder="깃허브 페이지 주소" value="${esc(editing?.playUrl||'')}"></div>
-        <div class="edit-row"><label class="mono" style="font-size:12px;">DOCX 파일 (선택) <input type="file" id="sf_docx" accept=".docx"></label></div>
-        <div class="edit-row"><label class="mono" style="font-size:12px;">PDF 파일 (선택) <input type="file" id="sf_pdf" accept=".pdf"></label></div>`;
-    } else if(type === 'presentation'){
-      box.innerHTML = `<div class="edit-row"><label class="mono" style="font-size:12px;">PPTX 파일 <input type="file" id="sf_pptx" accept=".pptx"></label></div>`;
-    } else if(type === 'report'){
-      box.innerHTML = `<div class="edit-row"><label class="mono" style="font-size:12px;">DOCX 파일 <input type="file" id="sf_docx" accept=".docx"></label></div>`;
+        <div class="edit-row"><input type="text" id="sf_play" placeholder="웹페이지 주소 (예: https://아이디.github.io/저장소)" value="${esc(editing?.playUrl||'')}"></div>` + fileRow;
+    } else {
+      box.innerHTML = fileRow;
     }
-    box.innerHTML += `<div class="edit-row"><label class="mono" style="font-size:12px;">대표 이미지(썸네일, 16:9) <input type="file" id="sf_thumb" accept="image/*"></label></div>`;
+    box.innerHTML += `<div class="edit-row"><label class="mono" style="font-size:14px;">대표 이미지(썸네일, 16:9) <input type="file" id="sf_thumb" accept="image/*"></label></div>`;
+    setupHelpers();
   }
   document.getElementById('sf_type').addEventListener('change', renderTypeFields);
   renderTypeFields();
@@ -1072,16 +1157,11 @@ function renderSelfProjectForm(container, student, editing){
 
       if(type === 'program'){
         data.playUrl = document.getElementById('sf_play').value.trim();
-        const docxUrl = await uploadFileFromInput(document.getElementById('sf_docx'), 'programs');
-        if(docxUrl) data.docxUrl = docxUrl;
-        const pdfUrl = await uploadFileFromInput(document.getElementById('sf_pdf'), 'programs');
-        if(pdfUrl) data.pdfUrl = pdfUrl;
-      } else if(type === 'presentation'){
-        const url = await uploadFileFromInput(document.getElementById('sf_pptx'), 'presentations');
-        if(url) data.pptxUrl = url;
-      } else if(type === 'report'){
-        const url = await uploadFileFromInput(document.getElementById('sf_docx'), 'reports');
-        if(url) data.docxUrl = url;
+      }
+      const fEl = document.getElementById('sf_file');
+      if(fEl && fEl.files[0]){
+        const up = await uploadFileFromInput(fEl, type === 'report' ? 'reports' : type === 'presentation' ? 'presentations' : 'programs');
+        if(up){ data.fileUrl = up; data.fileName = fEl.files[0].name; }
       }
 
       if(editing){
@@ -1108,6 +1188,10 @@ function renderProject(studentId, projectId){
 
   function extraDocsHtml(p){
     let html = '';
+    if(p.fileUrl){
+      const isPdf = /\.pdf(\?|$)/i.test(p.fileName||'') || /\.pdf(\?|$)/i.test(p.fileUrl);
+      html += `<button class="action-btn outline" onclick="window.open('${p.fileUrl}','_blank')">${isPdf ? '📄 첨부파일 보기' : '⬇ 첨부파일 다운로드'}${p.fileName ? ' · ' + esc(p.fileName) : ''}</button>`;
+    }
     if(p.pdfUrl) html += `<button class="action-btn outline" onclick="window.open('${p.pdfUrl}','_blank')">📄 PDF 보기</button>`;
     if(p.docxUrl) html += `<button class="action-btn outline" onclick="window.open('${p.docxUrl}','_blank')">⬇ DOCX 다운로드</button>`;
     return html;
@@ -1116,15 +1200,17 @@ function renderProject(studentId, projectId){
   let actionsHtml = '';
   if(p.type === 'program'){
     actionsHtml = `
-      <button class="action-btn" onclick="window.open('${p.playUrl}','_blank')">🚀 프로젝트 실행하기</button>
+      ${p.playUrl && p.playUrl !== '#' ? `<button class="action-btn" onclick="window.open('${p.playUrl}','_blank')">🚀 프로젝트 실행하기</button>` : ''}
       ${extraDocsHtml(p)}
-      <div class="demo-note">깃허브 페이지 주소로 연결됩니다.</div>`;
+      <div class="demo-note">웹페이지 주소로 연결됩니다.</div>`;
   } else if(p.type === 'report'){
     actionsHtml = `
+      ${extraDocsHtml({fileUrl:p.fileUrl,fileName:p.fileName})}
       ${p.pdfUrl ? `<button class="action-btn" onclick="window.open('${p.pdfUrl}','_blank')">📄 보고서 보기</button>` : ''}
       ${p.docxUrl ? `<button class="action-btn outline" onclick="window.open('${p.docxUrl}','_blank')">⬇ DOCX 다운로드</button>` : ''}`;
   } else if(p.type === 'presentation'){
     actionsHtml = `
+      ${extraDocsHtml({fileUrl:p.fileUrl,fileName:p.fileName})}
       ${p.pdfUrl ? `<button class="action-btn" onclick="window.open('${p.pdfUrl}','_blank')">📄 PDF 보기</button>` : ''}
       ${p.pptxUrl ? `<button class="action-btn outline" onclick="window.open('${p.pptxUrl}','_blank')">⬇ PPTX 다운로드</button>` : ''}`;
   } else if(p.type === 'aiProject'){
@@ -1367,20 +1453,8 @@ function renderProjectForm(body){
   function renderTypeFields(){
     const type = document.getElementById('f_type').value;
     const box = document.getElementById('typeFields');
-    if(type === 'program'){
-      box.innerHTML = `
-        <div class="edit-row"><input type="text" id="f_play" placeholder="깃허브 페이지 주소 (예: https://아이디.github.io/저장소)"></div>
-        <div class="edit-row"><label class="mono" style="font-size:12px;">DOCX 파일 (선택) <input type="file" id="f_docx" accept=".docx"></label></div>
-        <div class="edit-row"><label class="mono" style="font-size:12px;">PDF 파일 (선택) <input type="file" id="f_pdf" accept=".pdf"></label></div>`;
-    } else if(type === 'report'){
-      box.innerHTML = `
-        <div class="edit-row"><label class="mono" style="font-size:12px;">DOCX 파일 <input type="file" id="f_docx" accept=".docx"></label></div>
-        <div class="edit-row"><label class="mono" style="font-size:12px;">PDF 파일 (선택) <input type="file" id="f_pdf" accept=".pdf"></label></div>`;
-    } else if(type === 'presentation'){
-      box.innerHTML = `
-        <div class="edit-row"><label class="mono" style="font-size:12px;">PPTX 파일 <input type="file" id="f_pptx" accept=".pptx"></label></div>
-        <div class="edit-row"><label class="mono" style="font-size:12px;">PDF 파일 (선택) <input type="file" id="f_pdf" accept=".pdf"></label></div>`;
-    }
+    const fileRow = `<div class="edit-row"><label class="mono" style="font-size:14px;">📎 파일 첨부 (DOCX · PDF · PPTX · HWP 등) <input type="file" id="f_file" accept=".docx,.doc,.pdf,.pptx,.ppt,.hwp,.hwpx,.xlsx,.zip"></label></div>`;
+    box.innerHTML = (type === 'program' ? `<div class="edit-row"><input type="text" id="f_play" placeholder="웹페이지 주소 (예: https://아이디.github.io/저장소)"></div>` : '') + fileRow;
     box.innerHTML += `<div class="edit-row"><label class="mono" style="font-size:12px;">대표 이미지(썸네일) <input type="file" id="f_thumb" accept="image/*"></label></div>`;
   }
   document.getElementById('f_type').addEventListener('change', renderTypeFields);
@@ -1418,14 +1492,11 @@ function renderProjectForm(body){
 
       if(type === 'program'){
         baseData.playUrl = document.getElementById('f_play').value.trim();
-        baseData.docxUrl = await uploadIfPresent('f_docx', 'programs');
-        baseData.pdfUrl = await uploadIfPresent('f_pdf', 'programs');
-      } else if(type === 'report'){
-        baseData.docxUrl = await uploadIfPresent('f_docx', 'reports');
-        baseData.pdfUrl = await uploadIfPresent('f_pdf', 'reports');
-      } else if(type === 'presentation'){
-        baseData.pptxUrl = await uploadIfPresent('f_pptx', 'presentations');
-        baseData.pdfUrl = await uploadIfPresent('f_pdf', 'presentations');
+      }
+      const ff = document.getElementById('f_file');
+      if(ff && ff.files[0]){
+        baseData.fileUrl = await uploadIfPresent('f_file', type === 'report' ? 'reports' : type === 'presentation' ? 'presentations' : 'programs');
+        baseData.fileName = ff.files[0].name;
       }
 
       // 파일 업로드는 한 번만, 선택된 학생 수만큼 문서를 각각 생성 (팀 프로젝트 → 팀원 전체에게 동일하게 등록)
@@ -1455,11 +1526,14 @@ function renderAdminList(body){
       ${PROJECTS.map(p => `
         <div class="admin-list-row">
           <span>${esc(p.title)} <span class="mono" style="color:#8a8578;">· ${esc(p.type)} · by ${esc((STUDENTS.find(s=>s.id===p.studentId)||{}).name||p.studentId)}</span></span>
-          <button class="del-btn mono" data-col="projects" data-id="${esc(p.id)}">삭제</button>
+          <span><button class="del-btn mono" data-edit="${esc(p.studentId)}" style="color:var(--signal);margin-right:6px;">수정</button><button class="del-btn mono" data-col="projects" data-id="${esc(p.id)}">삭제</button></span>
         </div>`).join('') || '<div class="demo-note">등록된 작품이 없습니다.</div>'}
     </div>`;
 
-  body.querySelectorAll('.del-btn').forEach(btn => {
+  body.querySelectorAll('.del-btn[data-edit]').forEach(btn => {
+    btn.addEventListener('click', () => { location.hash = '#/student/' + encodeURIComponent(btn.dataset.edit); });
+  });
+  body.querySelectorAll('.del-btn[data-col]').forEach(btn => {
     btn.addEventListener('click', async () => {
       if(!confirm('정말 삭제할까요? 되돌릴 수 없습니다.')) return;
       await deleteDoc(doc(db, btn.dataset.col, btn.dataset.id));
