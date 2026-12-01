@@ -218,7 +218,14 @@
     text-decoration:none;font-family:'Pretendard',sans-serif;
   }
   .self-edit-link:hover{background:var(--signal-tint);}
-  .proj-meta .self-edit-link{margin-top:6px;}
+  .proj-actions{display:flex;flex-wrap:nowrap;gap:8px;margin-top:10px;}
+  .proj-actions .self-edit-link{margin:0;padding:5px 16px;white-space:nowrap;}
+  .year-head{display:flex;align-items:center;gap:10px;width:100%;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin:6px 0;cursor:pointer;font-family:'Pretendard',sans-serif;font-size:17px;font-weight:800;color:var(--ink);text-align:left;}
+  .year-head .yc{font-size:13px;font-weight:500;color:#8a8578;}
+  .year-head .arr{margin-left:auto;transition:transform .2s;color:var(--signal);}
+  .year-head[aria-expanded="true"] .arr{transform:rotate(180deg);}
+  .year-head[aria-expanded="true"]{background:var(--signal-tint);}
+  .ledger-year.collapsed .ledger-projects{display:none;}
   .sf-hint{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 2px;font-size:13px;}
   .sf-chip{background:var(--signal-tint);color:var(--signal);border:0;border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer;font-family:'Pretendard',sans-serif;}
   .sf-chip.main{background:var(--signal);color:#fff;font-weight:700;}
@@ -901,8 +908,8 @@ function renderLedger(s, byYear, years, isSelf){
     ledger.innerHTML = `<div class="demo-note">아직 등록된 작품이 없습니다.</div>`;
   } else {
     ledger.innerHTML = years.map(y => `
-      <div class="ledger-year">
-        <span class="ledger-year-label mono">${y}</span>
+      <div class="ledger-year ${y === years[0] ? '' : 'collapsed'}">
+        <button type="button" class="year-head" aria-expanded="${y === years[0]}"><span>${y}년</span><span class="yc">작품 ${byYear[y].length}개</span><span class="arr">▼</span></button>
         <div class="ledger-projects">
           ${byYear[y].map(p => {
             const meta = TYPE_META[p.type];
@@ -917,11 +924,12 @@ function renderLedger(s, byYear, years, isSelf){
                 <div class="proj-meta">
                   <span class="type-tag ${p.type} mono">${meta.label}</span>
                   <span class="date-tag mono">${esc(p.date)}</span>
-                  ${isSelf ? `
-                    <button class="mono self-edit-link" data-action="edit" data-pid="${p.id}">수정</button>
-                    <button class="mono self-edit-link" data-action="delete" data-pid="${p.id}" style="color:#B5391F;">삭제</button>
-                  ` : ''}
                 </div>
+                ${isSelf ? `
+                <div class="proj-actions">
+                  <button class="mono self-edit-link" data-action="edit" data-pid="${p.id}">수정</button>
+                  <button class="mono self-edit-link" data-action="delete" data-pid="${p.id}" style="color:#B5391F;">삭제</button>
+                </div>` : ''}
               </div>
             </div>`;
           }).join('')}
@@ -929,6 +937,13 @@ function renderLedger(s, byYear, years, isSelf){
       </div>
     `).join('');
 
+    ledger.querySelectorAll('.year-head').forEach(h => {
+      h.addEventListener('click', () => {
+        const box = h.parentElement;
+        const open = box.classList.toggle('collapsed') === false;
+        h.setAttribute('aria-expanded', open);
+      });
+    });
     ledger.querySelectorAll('.proj-card').forEach(el => {
       el.addEventListener('click', (e) => {
         if(e.target.closest('.self-edit-link')) return;
