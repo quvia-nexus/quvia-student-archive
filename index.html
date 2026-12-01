@@ -635,6 +635,74 @@ const SELF_MODE_SID = new URLSearchParams(location.search).get('sid');
    ================================================================ */
 const app = document.getElementById('app');
 
+  const SF_EX = {
+    program:{
+      title:'예) 우리 동네 날씨 알려주는 웹페이지',
+      desc:'예) 지역을 입력하면 오늘 날씨와 옷차림을 알려주는 웹페이지예요. 누구나 쉽게 쓸 수 있게 만들었어요.',
+      process:'예) 1) 어떤 프로그램을 만들지 정했어요. 2) 필요한 기능을 정리하고 화면을 그렸어요. 3) 코드를 작성하고 오류를 고쳤어요. 4) 친구들에게 써보게 하고 개선했어요.',
+      learnings:'예) 오류가 났을 때 포기하지 않고 원인을 찾는 방법을 배웠어요. 다음에는 기능을 더 추가해 보고 싶어요.',
+      tech:'예) HTML, CSS, JavaScript, 생성형 AI'},
+    presentation:{
+      title:'예) 인공지능이 바꾸는 우리의 미래 발표',
+      desc:'예) 인공지능이 우리 생활을 어떻게 바꾸는지 조사해서 발표한 자료예요.',
+      process:'예) 1) 주제를 정하고 자료를 조사했어요. 2) 핵심 내용을 슬라이드 10장으로 정리했어요. 3) 발표 연습을 하며 내용을 다듬었어요.',
+      learnings:'예) 많은 내용을 짧고 쉽게 전달하는 방법을 배웠어요. 발표할 때 자신감이 생겼어요.',
+      tech:'예) 파워포인트, 캔바, 생성형 AI'},
+    report:{
+      title:'예) 미세먼지와 학교 환경에 대한 탐구 보고서',
+      desc:'예) 우리 학교 주변 미세먼지 데이터를 모아 원인과 해결 방법을 탐구한 보고서예요.',
+      process:'예) 1) 궁금한 점을 질문으로 만들었어요. 2) 자료와 데이터를 모아 분석했어요. 3) 결과를 그래프로 정리하고 결론을 썼어요.',
+      learnings:'예) 근거를 가지고 주장하는 방법을 배웠어요. 데이터를 보는 눈이 생겼어요.',
+      tech:'예) 한글/워드, 엑셀, 파이썬, 생성형 AI'}
+  };
+  const SF_STARTERS = {
+    desc:['이 작품은 ','를 해결하기 위해 만들었어요. ','특히 ','한 점이 특징이에요. '],
+    process:['먼저 ','그다음 ','어려웠던 점은 ','이것을 해결하기 위해 ','마지막으로 '],
+    learnings:['새롭게 알게 된 점은 ','가장 어려웠던 점은 ','다음에는 ','더 해보고 싶은 것은 ']
+  };
+  const SF_MIN = {desc:40, process:80, learnings:40};
+function setupWriteHelpers(pf){
+    const type = document.getElementById(pf+'_type').value;
+    const ex = SF_EX[type];
+    document.getElementById(pf+'_title').placeholder = ex.title;
+    document.getElementById(pf+'_desc').placeholder = ex.desc;
+    document.getElementById(pf+'_process').placeholder = ex.process;
+    document.getElementById(pf+'_learnings').placeholder = ex.learnings;
+    document.getElementById(pf+'_tech').placeholder = ex.tech;
+    document.querySelectorAll('.sf-hint[data-pf="'+pf+'"]').forEach(h => {
+      const id = h.dataset.for; const ta = document.getElementById(pf+'_'+id);
+      function refresh(){
+        const v = ta.value.trim();
+        const chips = (SF_STARTERS[id]||[]).map(t => `<button type="button" class="sf-chip" data-ins="${esc(t)}">+ ${esc(t.trim())}</button>`).join('');
+        let tip;
+        if(!v) tip = '💡 뭘 쓸지 모르겠다면 아래 문장으로 시작해 보세요. 연한 글씨는 예시예요.';
+        else if(v.length < SF_MIN[id]) tip = `✏ 조금만 더 자세히 써볼까요? (지금 ${v.length}자 · ${SF_MIN[id]}자 이상 추천)`;
+        else tip = '👍 잘 썼어요! 맞춤법·띄어쓰기만 한 번 더 확인해 보세요.';
+        h.innerHTML = `<span class="sf-tip">${tip}</span>
+          <button type="button" class="sf-chip main" data-act="ex">💡 예시 넣기</button>${chips}
+          <button type="button" class="sf-chip main" data-act="fix">✨ 문장 다듬기</button>`;
+      }
+      h.onclick = e => {
+        const b = e.target.closest('button'); if(!b) return;
+        if(b.dataset.ins !== undefined){ ta.value += (ta.value && !/\s$/.test(ta.value) ? ' ' : '') + b.dataset.ins; ta.focus(); }
+        else if(b.dataset.act === 'ex'){
+          if(ta.value.trim() && !confirm('쓰던 내용 뒤에 예시를 붙일까요?')) return;
+          const t = SF_EX[document.getElementById(pf+'_type').value][id];
+          ta.value = (ta.value.trim() ? ta.value.trim() + '\n' : '') + t.replace(/^예\)\s*/, '');
+        }
+        else if(b.dataset.act === 'fix'){
+          let v = ta.value.replace(/[ \t]+/g,' ').replace(/ +([.,!?])/g,'$1').replace(/\n{3,}/g,'\n\n').trim();
+          if(v && !/[.!?…]$/.test(v) && !/\d\)?$/.test(v)) v += '.';
+          ta.value = v;
+        }
+        refresh();
+      };
+      ta.oninput = refresh;
+      refresh();
+    });
+  }
+
+
 function legacyFiles(p){
   const out = [];
   if(p.fileUrl) out.push({url:p.fileUrl, name:p.fileName || '첨부파일'});
@@ -1050,9 +1118,9 @@ function renderSelfProjectForm(container, student, editing){
       </div>
       <div class="edit-row"><input type="text" id="sf_title" placeholder="" value="${esc(editing?.title||'')}"></div>
       <div class="edit-row"><input type="date" id="sf_date" value="${esc(editing?.date||'')}"></div>
-      <div class="edit-row"><textarea id="sf_desc" rows="2" placeholder="" style="width:100%;font-family:inherit;padding:10px;border:1px solid var(--line);border-radius:14px;font-size:15px;">${esc(editing?.description||'')}</textarea><div class="sf-hint" data-for="sf_desc"></div></div>
-      <div class="edit-row"><textarea id="sf_process" rows="4" placeholder="" style="width:100%;font-family:inherit;padding:10px;border:1px solid var(--line);border-radius:14px;font-size:15px;">${esc(editing?.process||'')}</textarea><div class="sf-hint" data-for="sf_process"></div></div>
-      <div class="edit-row"><textarea id="sf_learnings" rows="2" placeholder="" style="width:100%;font-family:inherit;padding:10px;border:1px solid var(--line);border-radius:14px;font-size:15px;">${esc(editing?.learnings||'')}</textarea><div class="sf-hint" data-for="sf_learnings"></div></div>
+      <div class="edit-row"><textarea id="sf_desc" rows="2" placeholder="" style="width:100%;font-family:inherit;padding:10px;border:1px solid var(--line);border-radius:14px;font-size:15px;">${esc(editing?.description||'')}</textarea><div class="sf-hint" data-pf="sf" data-for="desc"></div></div>
+      <div class="edit-row"><textarea id="sf_process" rows="4" placeholder="" style="width:100%;font-family:inherit;padding:10px;border:1px solid var(--line);border-radius:14px;font-size:15px;">${esc(editing?.process||'')}</textarea><div class="sf-hint" data-pf="sf" data-for="process"></div></div>
+      <div class="edit-row"><textarea id="sf_learnings" rows="2" placeholder="" style="width:100%;font-family:inherit;padding:10px;border:1px solid var(--line);border-radius:14px;font-size:15px;">${esc(editing?.learnings||'')}</textarea><div class="sf-hint" data-pf="sf" data-for="learnings"></div></div>
       <div class="edit-row"><input type="text" id="sf_tech" placeholder="" value="${esc((editing?.techStack||[]).join(', '))}"></div>
       <div id="sf_typeFields"></div>
       <div style="display:flex;gap:8px;">
@@ -1063,73 +1131,6 @@ function renderSelfProjectForm(container, student, editing){
     </div>`;
 
   document.getElementById('sf_type').value = editing?.type || 'program';
-
-  const SF_EX = {
-    program:{
-      title:'예) 우리 동네 날씨 알려주는 웹페이지',
-      desc:'예) 지역을 입력하면 오늘 날씨와 옷차림을 알려주는 웹페이지예요. 누구나 쉽게 쓸 수 있게 만들었어요.',
-      process:'예) 1) 어떤 프로그램을 만들지 정했어요. 2) 필요한 기능을 정리하고 화면을 그렸어요. 3) 코드를 작성하고 오류를 고쳤어요. 4) 친구들에게 써보게 하고 개선했어요.',
-      learnings:'예) 오류가 났을 때 포기하지 않고 원인을 찾는 방법을 배웠어요. 다음에는 기능을 더 추가해 보고 싶어요.',
-      tech:'예) HTML, CSS, JavaScript, 생성형 AI'},
-    presentation:{
-      title:'예) 인공지능이 바꾸는 우리의 미래 발표',
-      desc:'예) 인공지능이 우리 생활을 어떻게 바꾸는지 조사해서 발표한 자료예요.',
-      process:'예) 1) 주제를 정하고 자료를 조사했어요. 2) 핵심 내용을 슬라이드 10장으로 정리했어요. 3) 발표 연습을 하며 내용을 다듬었어요.',
-      learnings:'예) 많은 내용을 짧고 쉽게 전달하는 방법을 배웠어요. 발표할 때 자신감이 생겼어요.',
-      tech:'예) 파워포인트, 캔바, 생성형 AI'},
-    report:{
-      title:'예) 미세먼지와 학교 환경에 대한 탐구 보고서',
-      desc:'예) 우리 학교 주변 미세먼지 데이터를 모아 원인과 해결 방법을 탐구한 보고서예요.',
-      process:'예) 1) 궁금한 점을 질문으로 만들었어요. 2) 자료와 데이터를 모아 분석했어요. 3) 결과를 그래프로 정리하고 결론을 썼어요.',
-      learnings:'예) 근거를 가지고 주장하는 방법을 배웠어요. 데이터를 보는 눈이 생겼어요.',
-      tech:'예) 한글/워드, 엑셀, 파이썬, 생성형 AI'}
-  };
-  const SF_STARTERS = {
-    sf_desc:['이 작품은 ','를 해결하기 위해 만들었어요. ','특히 ','한 점이 특징이에요. '],
-    sf_process:['먼저 ','그다음 ','어려웠던 점은 ','이것을 해결하기 위해 ','마지막으로 '],
-    sf_learnings:['새롭게 알게 된 점은 ','가장 어려웠던 점은 ','다음에는 ','더 해보고 싶은 것은 ']
-  };
-  const SF_MIN = {sf_desc:40, sf_process:80, sf_learnings:40};
-  function setupHelpers(){
-    const type = document.getElementById('sf_type').value;
-    const ex = SF_EX[type];
-    document.getElementById('sf_title').placeholder = ex.title;
-    document.getElementById('sf_desc').placeholder = ex.desc;
-    document.getElementById('sf_process').placeholder = ex.process;
-    document.getElementById('sf_learnings').placeholder = ex.learnings;
-    document.getElementById('sf_tech').placeholder = ex.tech;
-    document.querySelectorAll('.sf-hint').forEach(h => {
-      const id = h.dataset.for; const ta = document.getElementById(id);
-      function refresh(){
-        const v = ta.value.trim();
-        const chips = (SF_STARTERS[id]||[]).map(t => `<button type="button" class="sf-chip" data-ins="${esc(t)}">+ ${esc(t.trim())}</button>`).join('');
-        let tip;
-        if(!v) tip = '💡 뭘 쓸지 모르겠다면 아래 문장으로 시작해 보세요. 연한 글씨는 예시예요.';
-        else if(v.length < SF_MIN[id]) tip = `✏ 조금만 더 자세히 써볼까요? (지금 ${v.length}자 · ${SF_MIN[id]}자 이상 추천)`;
-        else tip = '👍 잘 썼어요! 맞춤법·띄어쓰기만 한 번 더 확인해 보세요.';
-        h.innerHTML = `<span class="sf-tip">${tip}</span>
-          <button type="button" class="sf-chip main" data-act="ex">💡 예시 넣기</button>${chips}
-          <button type="button" class="sf-chip main" data-act="fix">✨ 문장 다듬기</button>`;
-      }
-      h.onclick = e => {
-        const b = e.target.closest('button'); if(!b) return;
-        if(b.dataset.ins !== undefined){ ta.value += (ta.value && !/\s$/.test(ta.value) ? ' ' : '') + b.dataset.ins; ta.focus(); }
-        else if(b.dataset.act === 'ex'){
-          if(ta.value.trim() && !confirm('쓰던 내용 뒤에 예시를 붙일까요?')) return;
-          const t = SF_EX[document.getElementById('sf_type').value][id.replace('sf_','')];
-          ta.value = (ta.value.trim() ? ta.value.trim() + '\n' : '') + t.replace(/^예\)\s*/, '');
-        }
-        else if(b.dataset.act === 'fix'){
-          let v = ta.value.replace(/[ \t]+/g,' ').replace(/ +([.,!?])/g,'$1').replace(/\n{3,}/g,'\n\n').trim();
-          if(v && !/[.!?…]$/.test(v) && !/\d\)?$/.test(v)) v += '.';
-          ta.value = v;
-        }
-        refresh();
-      };
-      ta.oninput = refresh;
-      refresh();
-    });
-  }
 
   function renderTypeFields(){
     const type = document.getElementById('sf_type').value;
@@ -1145,7 +1146,7 @@ function renderSelfProjectForm(container, student, editing){
       box.innerHTML = fileRow;
     }
     box.innerHTML += `<div class="edit-row"><label class="mono" style="font-size:14px;">대표 이미지(썸네일, 16:9) <input type="file" id="sf_thumb" accept="image/*"></label></div>`;
-    setupHelpers();
+    setupWriteHelpers('sf');
   }
   document.getElementById('sf_type').addEventListener('change', renderTypeFields);
   renderTypeFields();
@@ -1432,12 +1433,12 @@ function renderProjectForm(body){
           <option value="report">보고서</option>
         </select>
       </div>
-      <div class="edit-row"><input type="text" id="f_title" placeholder="작품 제목"></div>
+      <div class="edit-row"><input type="text" id="f_title" placeholder=""></div>
       <div class="edit-row"><input type="date" id="f_date"></div>
-      <div class="edit-row"><textarea id="f_desc" rows="2" placeholder="작품 설명" style="width:100%;font-family:inherit;padding:10px;border:1px solid var(--line);border-radius:14px;"></textarea></div>
-      <div class="edit-row"><textarea id="f_process" rows="3" placeholder="탐구/제작 과정" style="width:100%;font-family:inherit;padding:10px;border:1px solid var(--line);border-radius:14px;"></textarea></div>
-      <div class="edit-row"><textarea id="f_learnings" rows="2" placeholder="배운 점" style="width:100%;font-family:inherit;padding:10px;border:1px solid var(--line);border-radius:14px;"></textarea></div>
-      <div class="edit-row"><input type="text" id="f_tech" placeholder="사용 기술 (쉼표 구분)"></div>
+      <div class="edit-row"><textarea id="f_desc" rows="2" placeholder="" style="width:100%;font-family:inherit;padding:10px;border:1px solid var(--line);border-radius:14px;font-size:15px;"></textarea><div class="sf-hint" data-pf="f" data-for="desc"></div></div>
+      <div class="edit-row"><textarea id="f_process" rows="3" placeholder="" style="width:100%;font-family:inherit;padding:10px;border:1px solid var(--line);border-radius:14px;font-size:15px;"></textarea><div class="sf-hint" data-pf="f" data-for="process"></div></div>
+      <div class="edit-row"><textarea id="f_learnings" rows="2" placeholder="" style="width:100%;font-family:inherit;padding:10px;border:1px solid var(--line);border-radius:14px;font-size:15px;"></textarea><div class="sf-hint" data-pf="f" data-for="learnings"></div></div>
+      <div class="edit-row"><input type="text" id="f_tech" placeholder=""></div>
       <div id="typeFields"></div>
 
       <button class="action-btn" id="saveProjectBtn" style="width:auto;padding:12px 22px;">작품 저장</button>
@@ -1471,6 +1472,7 @@ function renderProjectForm(body){
     const fileRow = `<div class="edit-row"><label class="mono" style="font-size:14px;">📎 파일 첨부 (DOCX · PDF · PPTX · HWP 등) <input type="file" id="f_file" accept=".docx,.doc,.pdf,.pptx,.ppt,.hwp,.hwpx,.xlsx,.zip"></label></div>`;
     box.innerHTML = (type === 'program' ? `<div class="edit-row"><input type="text" id="f_play" placeholder="웹페이지 주소 (예: https://아이디.github.io/저장소)"></div>` : '') + fileRow;
     box.innerHTML += `<div class="edit-row"><label class="mono" style="font-size:12px;">대표 이미지(썸네일) <input type="file" id="f_thumb" accept="image/*"></label></div>`;
+    setupWriteHelpers('f');
   }
   document.getElementById('f_type').addEventListener('change', renderTypeFields);
   renderTypeFields();
